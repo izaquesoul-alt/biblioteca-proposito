@@ -42,6 +42,8 @@ main{padding:30px 0 60px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
 .livro{background:var(--card);border:1px solid var(--linha);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px;transition:.18s;position:relative}
 .livro:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(31,42,55,.08)}
+.livro .capa{display:block;width:120px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;box-shadow:0 10px 24px rgba(31,42,55,.18);background:#eee}
+.livro .pags{font-size:13px;font-weight:600;color:#b7791f}
 .livro .cat{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--tinta3)}
 .livro h3{font:700 22px/1.2 Fraunces,Georgia,serif;margin:0}
 .livro .autor{color:var(--tinta2);font-size:14px;margin-top:-4px}
@@ -149,7 +151,7 @@ const wa = 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent('Olá, Izaqu
 document.getElementById('ctaWa').href = wa; document.getElementById('ctaTopo').href = wa;
 
 let livros = [], grupoSel = null, areaSel = null;
-const linkAmazon = l => `https://www.amazon.com.br/s?k=${encodeURIComponent(l.titulo + ' ' + (l.autor||''))}&i=stripbooks&tag=${TAG}`;
+const linkAmazon = l => `https://www.amazon.com.br/s?k=${encodeURIComponent(l.isbn || (l.titulo + ' ' + (l.autor||'')))}&i=stripbooks&tag=${TAG}`;
 
 function chips(){
   document.getElementById('grupos').innerHTML = `<button class="chip ${!grupoSel?'on':''}" data-g="">Todas as áreas</button>` + GRUPOS.map(g=>`<button class="chip ${grupoSel===g.id?'on':''}" data-g="${g.id}"><i style="background:${g.cor}"></i>${g.nome}</button>`).join('');
@@ -164,9 +166,11 @@ function pintar(){
   const l = livros.filter(x => (!areaSel || (x.areas||[]).includes(areaSel)) && (!g || (x.areas||[]).some(a=>g.areas.includes(a))) && (!q || sem([x.titulo,x.autor,x.categoria,x.resumo,x.dores].join(' ')).includes(q)));
   document.getElementById('contagem').textContent = `${l.length} livro${l.length===1?'':'s'}${areaSel?' para '+AREAS[areaSel]:g?' em '+g.nome:''}`;
   document.getElementById('grade').innerHTML = l.length ? l.map(x=>`<article class="livro">
+      ${x.capa?`<a href="${linkAmazon(x)}" target="_blank" rel="noopener sponsored nofollow"><img class="capa" src="${esc(x.capa)}" alt="Capa do livro ${esc(x.titulo)}" loading="lazy"></a>`:''}
       <div class="cat">${esc(x.categoria||'')}</div>
       <h3>${esc(x.titulo)}</h3>
       <div class="autor">${esc(x.autor||'')}${x.ano?` · ${x.ano}`:''}</div>
+      ${x.paginas?`<div class="pags">📖 ${x.paginas} páginas</div>`:''}
       ${x.resumo?`<div class="resumo">${esc(x.resumo)}</div>`:''}
       ${x.dores?`<div class="dores"><b>Ajuda quando:</b> ${esc(x.dores)}</div>`:''}
       ${(x.areas||[]).length?`<div class="areas">${x.areas.map(a=>`<span><i style="background:${corDa(a)}"></i>${AREAS[a]||a}</span>`).join('')}</div>`:''}
@@ -175,7 +179,7 @@ function pintar(){
 }
 document.getElementById('q').addEventListener('input', pintar);
 
-fetch(`${SUPABASE_URL}/rest/v1/biblioteca?select=titulo,autor,ano,categoria,resumo,dores,areas&tipo=eq.livro&ativo=eq.true&coach_id=eq.${COACH_ID}&order=titulo`, { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
+fetch(`${SUPABASE_URL}/rest/v1/biblioteca?select=titulo,autor,ano,categoria,resumo,dores,areas,paginas,isbn,capa&tipo=eq.livro&ativo=eq.true&coach_id=eq.${COACH_ID}&order=titulo`, { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
   .then(r => r.json()).then(d => { livros = Array.isArray(d) ? d : []; chips(); pintar(); })
   .catch(() => { document.getElementById('contagem').textContent = 'Não foi possível carregar os livros agora. Tente novamente em instantes.'; });
 chips();
